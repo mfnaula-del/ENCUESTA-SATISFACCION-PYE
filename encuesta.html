@@ -62,6 +62,8 @@ body{font-family:var(--sans);background:var(--papel);color:var(--tinta);
 
 .fila-botones{display:flex;gap:10px}
 .fila-botones .btn{margin-top:14px}
+.enlace-tenue{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--apagado);
+  text-decoration:underline;background:none;border:0;cursor:pointer;width:100%;font-family:inherit}
 </style>
 </head>
 <body>
@@ -314,7 +316,7 @@ function prepararPantalla(){
 
 function render(){
   const cont = document.getElementById('contenido');
-  cont.innerHTML = dibujarPasos() + dibujarEstadoCola() + dibujarAvisoDuplicado() + dibujarAviso() + dibujarPantalla() + dibujarPie();
+  cont.innerHTML = dibujarPasos() + dibujarEstadoCola() + dibujarAvisoDuplicado() + dibujarAviso() + dibujarPantalla() + dibujarPie() + dibujarVolverInicio();
   cablearEventos();
   window.scrollTo(0, 0);
 }
@@ -366,6 +368,16 @@ function dibujarAviso(){
 function dibujarPie(){
   if (!QUIEN) return '';
   return '<p class="quien-pie">' + esc(QUIEN.rol) + ' · ' + esc(NOMBRE_LOC[QUIEN.loc]) + '</p>';
+}
+
+function dibujarVolverInicio(){
+  return '<button class="enlace-tenue" id="btn-inicio">← Volver al inicio</button>';
+}
+function volverAlInicio(){
+  const llevaAlgo = estado.identificacion.nombres || estado.identificacion.documento
+    || Object.keys(estado.respuestas).some(function (k) { return estado.respuestas[k]; });
+  if (llevaAlgo && !confirm('Si sales ahora se pierde lo que llevas escrito en esta encuesta. ¿Volver al inicio?')) return;
+  location.href = 'index.html';
 }
 
 function dibujarPantalla(){
@@ -495,6 +507,8 @@ function cablearEventos(){
   if (btnSig) btnSig.addEventListener('click', avanzar);
   const btnEnv = document.getElementById('btn-enviar');
   if (btnEnv) btnEnv.addEventListener('click', enviar);
+  const btnInicio = document.getElementById('btn-inicio');
+  if (btnInicio) btnInicio.addEventListener('click', volverAlInicio);
 }
 
 async function avanzar(){

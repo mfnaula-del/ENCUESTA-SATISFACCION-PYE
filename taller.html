@@ -145,7 +145,7 @@ const estado = {
   pestana: '',            // Manabí / Guayaquil / Milagro — se deriva de la identidad
   modo: 'INTENSIVO',      // 'INTENSIVO' | 'POR_SESION'
   origenGrupo: 'NUEVO',   // 'NUEVO' | 'EXISTENTE' (solo aplica en Por sesión)
-  grupo: '', fecha: '', canton: '', sector: '', siglaSector: '',
+  grupo: '', nuevaJornada: false, fecha: '', canton: '', sector: '', siglaSector: '',
   numeroModulo: 1,
   tipo: 'PRE',
   jornadasExistentes: [],
@@ -501,18 +501,25 @@ function pantallaFormulario(aviso) {
   }
 }
 
-// Muestra, desde antes de guardar, el código que se usará como nombre del
-// grupo (localidad + cantón + sigla del sector) — igual que en Protección,
-// donde la sigla aparece apenas se verifica, no solo al final.
+// Muestra, desde antes de guardar, cómo va a quedar el código de registro. El
+// número entre paréntesis lo asigna el sistema al guardar: (1) para la primera
+// jornada de ese día en ese lugar, (2) para la siguiente, y así.
 function actualizarPreviewCodigo(caja, sigla) {
   if (!caja) return;
   const campoCanton = document.getElementById('campo-canton');
   const cantones = CANTONES_POR_LOC[estado.identidad.loc] || [];
   const canton = campoCanton ? campoCanton.value : (cantones.length === 1 ? cantones[0] : '');
-  const cantonSigla = canton ? (CANTON_A_SIGLA[canton] || limpiarParaCodigo(canton).slice(0, 2)) : '';
-  const codigo = [estado.identidad.loc, cantonSigla, sigla].filter(Boolean).join('-');
+  const cantonSigla = (cantones.length > 1 && canton) ? (CANTON_A_SIGLA[canton] || limpiarParaCodigo(canton).slice(0, 2)) : '';
+  const campoFecha = document.getElementById('campo-fecha');
+  let fechaTxt = 'DD-MM-AAAA';
+  if (campoFecha && /^\d{4}-\d{2}-\d{2}$/.test(campoFecha.value)) {
+    const f = campoFecha.value.split('-');
+    fechaTxt = f[2] + '-' + f[1] + '-' + f[0];
+  }
+  const base = 'K-COL-2025-9005_R1A2_' + [estado.identidad.loc, cantonSigla, sigla].filter(Boolean).join('-') + '-' + fechaTxt;
   caja.style.display = 'block';
-  caja.innerHTML = '<b>Nombre del grupo</b>Se usará: <b>' + esc(codigo) + '</b>. El código de registro completo (con número de jornada y fecha) se arma solo al guardar.';
+  caja.innerHTML = '<b>Código de registro</b>Quedará como: <b>' + esc(base) + ' (N)</b>. '
+    + 'El número (1), (2)… lo pone solo el sistema, según cuántas jornadas se hayan subido ese mismo día en ese mismo lugar.';
 }
 
 function moduloParaEnviar() {
@@ -532,6 +539,7 @@ function validarYLeerPDF() {
     if (!archivo) { pantallaFormulario('<div class="aviso error"><b>Falta el PDF</b>Selecciona el archivo escaneado.</div>'); return; }
     if (archivo.size > 20 * 1024 * 1024) { pantallaFormulario('<div class="aviso error"><b>El PDF pesa demasiado</b>Máximo 20 MB.</div>'); return; }
 
+    estado.nuevaJornada = false;
     estado.grupo = estado.jornadaSeleccionada.grupo;
     estado.canton = estado.jornadaSeleccionada.canton;
     estado.sector = estado.jornadaSeleccionada.sector;
@@ -563,10 +571,11 @@ function validarYLeerPDF() {
 
   if (!fecha) { pantallaFormulario('<div class="aviso error"><b>Falta la fecha</b></div>'); return; }
   let grupoFinal = '';
+  estado.nuevaJornada = false;
   if (estado.modo === 'INTENSIVO' || estado.origenGrupo === 'NUEVO') {
     if (!sector) { pantallaFormulario('<div class="aviso error"><b>Falta el sector</b></div>'); return; }
-    const siglaParaNombre = estado.siglaSector || sector;
-    grupoFinal = codigoGrupoAutomatico(estado.identidad.loc, canton, siglaParaNombre);
+    // Jornada nueva: el nombre y el número (1), (2)… los asigna el sistema al guardar.
+    estado.nuevaJornada = true;
   } else if (!estado.jornadaSeleccionada) {
     pantallaFormulario('<div class="aviso error"><b>Elige un grupo</b>Selecciona de la lista antes de continuar.</div>');
     return;
@@ -638,8 +647,8 @@ function pantallaRevision(aviso) {
   }).join('');
 
   const resumen = estado.modo === 'INTENSIVO'
-    ? (estado.modo + ' · ' + estado.tipo + ' · ' + estado.grupo)
-    : ('Por sesión · Módulo ' + estado.numeroModulo + ' · ' + estado.tipo + ' · ' + estado.grupo);
+    ? (estado.modo + ' · ' + estado.tipo + ' · ' + (estado.grupo || 'jornada nueva'))
+    : ('Por sesión · Módulo ' + estado.numeroModulo + ' · ' + estado.tipo + ' · ' + (estado.grupo || 'jornada nueva'));
 
   cont.innerHTML =
     '<div class="titulo-pantalla">Revisa lo que leyó Gemini</div>'
@@ -669,7 +678,7 @@ function confirmarGuardado() {
   });
 
   const campos = {
-    pestana: estado.pestana, grupo: estado.grupo, modo: estado.modo, fecha: estado.fecha,
+    pestana: estado.pestana, grupo: estado.grupo, nuevaJornada: estado.nuevaJornada ? 'SI' : '', modo: estado.modo, fecha: estado.fecha,
     canton: estado.canton, sector: estado.sector, siglaSector: estado.siglaSector || '',
     rol: estado.identidad.rol, localidad: estado.pestana,
     tipo: estado.tipo, hojas: JSON.stringify(estado.hojas)
@@ -694,7 +703,7 @@ function pantallaExito(resp) {
     + (resp.codigoRegistro ? '<br>Código de registro: ' + esc(resp.codigoRegistro) : '') + '</div>'
     + '<button class="btn btn-enviar" id="btn-otra">Registrar otra carga</button>';
   document.getElementById('btn-otra').addEventListener('click', function () {
-    estado.grupo = ''; estado.fecha = ''; estado.canton = ''; estado.sector = ''; estado.siglaSector = ''; estado.hojas = [];
+    estado.grupo = ''; estado.nuevaJornada = false; estado.fecha = ''; estado.canton = ''; estado.sector = ''; estado.siglaSector = ''; estado.hojas = [];
     estado.origenGrupo = 'NUEVO'; estado.jornadaSeleccionada = null; estado.numeroModulo = 1;
     pantallaFormulario();
   });
