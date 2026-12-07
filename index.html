@@ -77,7 +77,10 @@ const HERRAMIENTAS = [
   { id: 'encuesta', nombre: 'Indicador de Protección', archivo: 'encuesta.html', roles: null },
   { id: 'taller', nombre: 'Ex Ante y Ex Post — Trabajo social', archivo: 'taller.html', roles: ['Trabajador social de protección'] },
   { id: 'proteccion', nombre: 'Sesiones Informativas — Protección', archivo: 'proteccion.html', roles: ['Asistente humanitario de protección'] },
-  { id: 'referenciacion', nombre: 'Capacitación en referenciación', archivo: 'referenciacion.html', roles: ['Asistente humanitario de gestión comunitaria'] }
+  { id: 'referenciacion', nombre: 'Capacitación en referenciación', archivo: 'referenciacion.html', roles: ['Asistente humanitario de gestión comunitaria'] },
+  { id: 'talleres_comunitarios', nombre: 'Talleres comunitarios', archivo: 'talleres_comunitarios.html', roles: ['Asistente humanitario de gestión comunitaria'] },
+  { id: 'sesiones_comunitarias', nombre: 'Sesiones informativas comunitarias', archivo: 'sesiones_comunitarias.html', roles: ['Asistente humanitario de gestión comunitaria'] },
+  { id: 'prevencion_riesgo', nombre: 'Prevención de riesgo', archivo: 'prevencion_riesgo.html', roles: ['Asistente humanitario de gestión comunitaria'] }
 ];
 function herramientasPara(rol) {
   return HERRAMIENTAS.filter(function (h) { return !h.roles || h.roles.indexOf(rol) !== -1; });
