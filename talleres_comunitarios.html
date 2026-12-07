@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talleres comunitarios</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#3F4A3C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Talleres PyE">
+<style>
+:root{
+  --papel:#F5F4F0; --carta:#FFFFFF; --tinta:#1A1D1A;
+  --oliva:#3F4A3C; --linea:#E2E0DA; --apagado:#7A7C75;
+  --senal:#9B2C1F; --ambar:#B8860B;
+  --sans:-apple-system,'Segoe UI',system-ui,sans-serif;
+  --mono:'SF Mono',Menlo,monospace;
+}
+body{font-family:var(--sans);background:var(--papel);color:var(--tinta);
+  padding:20px 16px;line-height:1.5}
+.envoltura{max-width:600px;margin:0 auto}
+.carta{background:var(--carta);border:1px solid var(--linea);
+  border-radius:12px;padding:16px}
+.btn{width:100%;padding:14px;border:0;border-radius:10px;font-size:15px;
+  font-weight:600;font-family:inherit;cursor:pointer;margin-top:10px}
+.btn-enviar{background:var(--oliva);color:#fff}
+.btn-secundario{background:#fff;color:var(--oliva);border:1px solid var(--oliva)}
+.btn:disabled{opacity:.5;cursor:default}
+.aviso{border-radius:9px;padding:12px 13px;margin-top:11px;font-size:13px;line-height:1.5}
+.aviso b{display:block;margin-bottom:4px}
+.aviso.ok{background:#E3EFE0;color:#2C351F}
+.aviso.error{background:#FBEBE8;color:#7B241A}
+.aviso.neutro{background:#FDF3E3;color:#5C4210}
+.titulo-pantalla{font-size:19px;font-weight:700;margin-bottom:4px}
+.subtitulo{font-size:13px;color:var(--apagado);margin-bottom:16px}
+.quien{border:1px solid var(--linea);border-radius:8px;padding:10px 12px;font-size:13px;
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.quien b{font-size:14px}
+.quien button{background:none;border:0;color:var(--apagado);text-decoration:underline;
+  font-size:12px;font-family:inherit;cursor:pointer;padding:0}
+.etiqueta{display:block;font-size:13px;font-weight:600;color:var(--oliva);margin:14px 0 6px}
+.etiqueta:first-child{margin-top:0}
+.campo select,.campo input[type=text],.campo input[type=date]{
+  width:100%;padding:11px 12px;border:1px solid var(--linea);border-radius:8px;
+  font-family:inherit;font-size:15px;color:var(--tinta);background:#fff;box-sizing:border-box}
+.campo input[type=file]{width:100%;font-size:13px;padding:10px;border:1px dashed var(--linea);
+  border-radius:8px;background:#fafaf8;box-sizing:border-box}
+.grupo-btn{display:flex;gap:8px}
+.tipo-btn{flex:1;padding:12px;border:1px solid var(--linea);border-radius:8px;background:#fff;
+  font-family:inherit;font-size:14px;font-weight:600;color:var(--apagado);cursor:pointer}
+.tipo-btn.activo{background:var(--oliva);color:#fff;border-color:var(--oliva)}
+.enlace-tenue{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--apagado);
+  text-decoration:underline;background:none;border:0;cursor:pointer;width:100%;font-family:inherit}
+.hoja-card{border:1px solid var(--linea);border-radius:10px;padding:12px 13px;margin-top:12px}
+.hoja-card-cabeza{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.hoja-card-cabeza b{font-size:14px}
+.marca-revisar{font-size:11px;font-weight:600;color:var(--ambar);background:#FDF3E3;
+  padding:3px 8px;border-radius:20px}
+.pregunta-fila{margin-top:8px}
+.pregunta-fila span{display:block;font-size:12px;color:var(--apagado);margin-bottom:4px}
+.pregunta-fila select{width:100%;padding:9px 10px;border:1px solid var(--linea);border-radius:7px;
+  font-family:inherit;font-size:14px;background:#fff}
+.girando{display:inline-block;width:16px;height:16px;border:2px solid var(--linea);
+  border-top-color:var(--oliva);border-radius:50%;animation:girar 0.8s linear infinite;
+  vertical-align:middle;margin-right:8px}
+@keyframes girar{to{transform:rotate(360deg)}}
+.modulo-lista{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.modulo-btn{width:100%;text-align:left;padding:11px 12px;border:1px solid var(--linea);border-radius:8px;
+  background:#fff;font-family:inherit;cursor:pointer}
+.modulo-btn.activo{border-color:var(--oliva);background:#EFF2ED}
+.modulo-btn:disabled{opacity:.45;cursor:default}
+.modulo-btn .nombre{font-size:14px;font-weight:600;display:block}
+.modulo-btn .estado{font-size:12px;color:var(--apagado)}
+.jornada-select{margin-bottom:2px}
+.info-jornada{border:1px solid var(--linea);border-radius:8px;padding:10px 12px;font-size:13px;
+  color:var(--apagado);margin-top:8px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <div class="carta" id="contenido"><p>Cargando…</p></div>
+</div>
+
+<script>
+// TODO: pega aquí la URL /exec de la implementación como app web de
+// talleres_comunitarios.gs (Apps Script del proyecto de talleres comunitarios >
+// Implementar > Nueva implementación > Aplicación web > Ejecutar como: yo,
+// Quién tiene acceso: cualquiera con el enlace).
+const URL_BACKEND = 'https://script.google.com/macros/s/AKfycbz15Klnl8_x14OADFvjTSvmiuv5V0-2sj54SWc-8gC8F8N9iV7oyVWfBX7sBW0cyy1jug/exec';
+
+// Mismas 3 preguntas y mismo orden que PREGUNTAS_TALLER en talleres_comunitarios.gs
+// (idénticas a las de Talleres R1A2, como confirmaste).
+const PREGUNTAS = [
+  '¿Cuánto conoces sobre los derechos humanos?',
+  '¿Cuánto conoces sobre entornos seguros y de riesgo?',
+  '¿Cuánto conoces sobre cómo las personas pueden ayudar y proteger a su comunidad?'
+];
+
+// Mismos roles ya renombrados en index.html, y misma clave de localStorage —
+// si ya se eligió ahí, aquí no se vuelve a preguntar.
+const LOCALIDADES_SELECT = [
+  { cod: 'MB', nombre: 'Manabí' }, { cod: 'G', nombre: 'Guayaquil' }, { cod: 'M', nombre: 'Milagro' }
+];
+const ROLES_SELECT = [
+  'Trabajador social de protección', 'Asistente humanitario de protección',
+  'Asistente humanitario de gestión comunitaria', 'Psicólogo/a clínico'
+];
+const NOMBRE_LOC = { MB: 'Manabí', G: 'Guayaquil', M: 'Milagro' };
+
+// Cantones por localidad — igual que CONFIG_LOCALIDAD en talleres_comunitarios.gs.
+// Solo Manabí pide elegir cantón (cubre varios); en Guayaquil/Milagro la
+// localidad ES el cantón, así que ahí no se pregunta.
+const CANTONES_POR_PESTANA = {
+  'Manabí': ['Manta', 'Montecristi', 'Jaramijo', 'Portoviejo'],
+  'Guayaquil': ['Guayaquil'],
+  'Milagro': ['Milagro']
+};
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function leerIdentidadLocal() {
+  try { return JSON.parse(localStorage.getItem('identidadLocal') || 'null'); } catch (e) { return null; }
+}
+function guardarIdentidadLocal(loc, rol) {
+  localStorage.setItem('identidadLocal', JSON.stringify({ loc, rol }));
+}
+function borrarIdentidadLocal() { localStorage.removeItem('identidadLocal'); }
+
+// ---- estado de la sesión en esta pantalla ----
+const estado = {
+  identidad: null,
+  pestana: '',            // Manabí / Guayaquil / Milagro — se deriva de la identidad
+  modo: 'INTENSIVO',      // 'INTENSIVO' | 'POR_SESION'
+  origenGrupo: 'NUEVO',   // 'NUEVO' | 'EXISTENTE' (solo aplica en Por sesión)
+  grupo: '', fecha: '', canton: '', sector: '',
+  numeroModulo: 1,
+  tipo: 'PRE',
+  jornadasExistentes: [],
+  jornadaSeleccionada: null,
+  hojas: []
+};
+
+function llamarBackend(accion, campos) {
+  const cuerpo = new URLSearchParams(Object.assign({ accion: accion }, campos || {}));
+  return fetch(URL_BACKEND, { method: 'POST', body: cuerpo }).then(function (r) { return r.json(); });
+}
+
+function leerArchivoComoBase64(archivo) {
+  return new Promise(function (resolve, reject) {
+    const lector = new FileReader();
+    lector.onload = function () {
+      const resultado = String(lector.result || '');
+      const coma = resultado.indexOf(',');
+      resolve(coma >= 0 ? resultado.slice(coma + 1) : resultado);
+    };
+    lector.onerror = function () { reject(new Error('No se pudo leer el archivo del celular.')); };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+// ==================================================== pantalla 1: identidad
+
+function iniciar() {
+  estado.identidad = leerIdentidadLocal();
+  if (estado.identidad) {
+    estado.pestana = NOMBRE_LOC[estado.identidad.loc];
+    pantallaFormulario();
+  } else {
+    pantallaSelectorIdentidad('');
+  }
+}
+
+function pantallaSelectorIdentidad(aviso) {
+  const cont = document.getElementById('contenido');
+  const opcionesLoc = LOCALIDADES_SELECT.map(function (l) { return '<option value="' + l.cod + '">' + esc(l.nombre) + '</option>'; }).join('');
+  const opcionesRol = ROLES_SELECT.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+  cont.innerHTML =
+    '<div class="titulo-pantalla">¿Quién va a registrar el taller?</div>'
+    + aviso
+    + '<p class="subtitulo">Elige tu localidad y tu área de trabajo. Se va a guardar en este dispositivo para la próxima vez (es lo mismo que ya elegiste en la encuesta, si la usas).</p>'
+    + '<label class="campo"><span class="etiqueta">Localidad</span><select id="sel-loc">' + opcionesLoc + '</select></label>'
+    + '<label class="campo"><span class="etiqueta">Área de trabajo</span><select id="sel-rol">' + opcionesRol + '</select></label>'
+    + '<button class="btn btn-enviar" id="guardar-identidad">Guardar y continuar</button>';
+  document.getElementById('guardar-identidad').addEventListener('click', function () {
+    const loc = document.getElementById('sel-loc').value;
+    const rol = document.getElementById('sel-rol').value;
+    guardarIdentidadLocal(loc, rol);
+    estado.identidad = { loc: loc, rol: rol };
+    estado.pestana = NOMBRE_LOC[loc];
+    pantallaFormulario();
+  });
+}
+
+// ==================================================== pantalla 2: formulario
+
+function franjaIdentidad() {
+  return '<div class="quien"><span><b>' + esc(estado.identidad.rol) + '</b> · ' + esc(estado.pestana) + '</span>'
+    + '<button id="cambiar-identidad">no soy yo</button></div>';
+}
+
+function estadoModulo(mod) {
+  if (mod.pre && mod.post) return 'PRE y POST completos';
+  if (mod.pre) return 'PRE listo — falta POST';
+  return 'sin empezar';
+}
+
+function pantallaFormulario(aviso) {
+  const cont = document.getElementById('contenido');
+  const hoy = new Date().toISOString().slice(0, 10);
+  const cantones = CANTONES_POR_PESTANA[estado.pestana] || [];
+  const necesitaCanton = cantones.length > 1;
+
+  let html =
+    '<div class="titulo-pantalla">Evaluación de taller comunitario</div>'
+    + '<p class="subtitulo">Sube el PDF con todas las hojas de una misma carga.</p>'
+    + franjaIdentidad()
+    + (aviso || '')
+    + '<span class="etiqueta">Modalidad del taller</span>'
+    + '<div class="grupo-btn">'
+    + '  <button type="button" class="tipo-btn' + (estado.modo === 'INTENSIVO' ? ' activo' : '') + '" data-modo="INTENSIVO">Intensivo</button>'
+    + '  <button type="button" class="tipo-btn' + (estado.modo === 'POR_SESION' ? ' activo' : '') + '" data-modo="POR_SESION">Por sesión</button>'
+    + '</div>';
+
+  if (estado.modo === 'INTENSIVO') {
+    html +=
+      '<label class="campo"><span class="etiqueta">Código o nombre del grupo</span>'
+      + '  <input type="text" id="campo-grupo" placeholder="Ej. Grupo A - Manta" value="' + esc(estado.grupo) + '"></label>'
+      + '<span class="etiqueta">Tipo</span>'
+      + '<div class="grupo-btn">'
+      + '  <button type="button" class="tipo-btn' + (estado.tipo === 'PRE' ? ' activo' : '') + '" data-tipo="PRE">Ex Ante (PRE)</button>'
+      + '  <button type="button" class="tipo-btn' + (estado.tipo === 'POST' ? ' activo' : '') + '" data-tipo="POST">Ex Post (POST)</button>'
+      + '</div>'
+      + '<label class="campo"><span class="etiqueta">Fecha del taller</span>'
+      + '  <input type="date" id="campo-fecha" max="' + hoy + '" value="' + esc(estado.fecha || hoy) + '"></label>'
+      + (necesitaCanton
+          ? '<label class="campo"><span class="etiqueta">Cantón</span><select id="campo-canton">'
+            + cantones.map(function (c) { return '<option value="' + esc(c) + '"' + (c === estado.canton ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('')
+            + '</select></label>'
+          : '')
+      + '<label class="campo"><span class="etiqueta">Sector</span>'
+      + '  <input type="text" id="campo-sector" placeholder="Ej. Los Esteros" value="' + esc(estado.sector) + '"></label>'
+      + '<label class="campo"><span class="etiqueta">PDF escaneado (todas las hojas juntas)</span>'
+      + '  <input type="file" id="campo-pdf" accept="application/pdf"></label>'
+      + '<button class="btn btn-enviar" id="btn-leer">Leer con Gemini</button>';
+
+  } else {
+    // POR_SESION
+    html +=
+      '<span class="etiqueta">Grupo</span>'
+      + '<div class="grupo-btn">'
+      + '  <button type="button" class="tipo-btn' + (estado.origenGrupo === 'NUEVO' ? ' activo' : '') + '" data-origen="NUEVO">Grupo nuevo</button>'
+      + '  <button type="button" class="tipo-btn' + (estado.origenGrupo === 'EXISTENTE' ? ' activo' : '') + '" data-origen="EXISTENTE">Grupo ya empezado</button>'
+      + '</div>';
+
+    if (estado.origenGrupo === 'NUEVO') {
+      html +=
+        '<label class="campo"><span class="etiqueta">Código o nombre del grupo</span>'
+        + '  <input type="text" id="campo-grupo" placeholder="Ej. Grupo A - Manta" value="' + esc(estado.grupo) + '"></label>'
+        + '<span class="etiqueta">Empieza con el módulo</span>'
+        + '<div class="grupo-btn">'
+        + [1, 2, 3].map(function (n) {
+            return '<button type="button" class="tipo-btn' + (estado.numeroModulo === n ? ' activo' : '') + '" data-modulo="' + n + '">Módulo ' + n + '</button>';
+          }).join('')
+        + '</div>'
+        + '<p class="subtitulo" style="margin-top:6px">Esta primera carga siempre es el PRE de ese módulo.</p>'
+        + '<label class="campo"><span class="etiqueta">Fecha de esta sesión</span>'
+        + '  <input type="date" id="campo-fecha" max="' + hoy + '" value="' + esc(estado.fecha || hoy) + '"></label>'
+        + (necesitaCanton
+            ? '<label class="campo"><span class="etiqueta">Cantón</span><select id="campo-canton">'
+              + cantones.map(function (c) { return '<option value="' + esc(c) + '"' + (c === estado.canton ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('')
+              + '</select></label>'
+            : '')
+        + '<label class="campo"><span class="etiqueta">Sector</span>'
+        + '  <input type="text" id="campo-sector" placeholder="Ej. Los Esteros" value="' + esc(estado.sector) + '"></label>'
+        + '<label class="campo"><span class="etiqueta">PDF escaneado</span>'
+        + '  <input type="file" id="campo-pdf" accept="application/pdf"></label>'
+        + '<button class="btn btn-enviar" id="btn-leer">Leer con Gemini</button>';
+
+    } else {
+      const opciones = estado.jornadasExistentes.map(function (j) {
+        const sel = (estado.jornadaSeleccionada && estado.jornadaSeleccionada.numero === j.numero) ? ' selected' : '';
+        return '<option value="' + j.numero + '"' + sel + '>' + j.numero + ' — ' + esc(j.grupo) + '</option>';
+      }).join('');
+      html +=
+        '<label class="campo jornada-select"><span class="etiqueta">¿Cuál grupo?</span>'
+        + '<select id="campo-jornada">'
+        + '<option value="">— elige uno —</option>' + opciones
+        + '</select></label>';
+
+      if (estado.jornadasExistentes.length === 0) {
+        html += '<div class="aviso neutro"><b>Todavía no hay grupos por sesión en ' + esc(estado.pestana) + '</b>Empieza uno con "Grupo nuevo".</div>';
+      }
+
+      if (estado.jornadaSeleccionada) {
+        const j = estado.jornadaSeleccionada;
+        html +=
+          '<div class="info-jornada">' + esc(j.provincia) + (j.canton && j.canton !== j.provincia ? ' · ' + esc(j.canton) : '') + ' · ' + esc(j.sector) + '</div>'
+          + '<span class="etiqueta">¿Qué toca subir?</span>'
+          + '<div class="modulo-lista">'
+          + j.modulos.map(function (m) {
+              const completo = m.pre && m.post;
+              const activo = estado.numeroModulo === m.numero;
+              return '<button type="button" class="modulo-btn' + (activo ? ' activo' : '') + '" data-modulo="' + m.numero + '"' + (completo ? ' disabled' : '') + '>'
+                + '<span class="nombre">Módulo ' + m.numero + '</span>'
+                + '<span class="estado">' + PREGUNTAS[m.numero - 1] + ' — ' + estadoModulo(m) + '</span>'
+                + '</button>';
+            }).join('')
+          + '</div>'
+          + '<label class="campo"><span class="etiqueta">Fecha de esta sesión</span>'
+          + '  <input type="date" id="campo-fecha" max="' + hoy + '" value="' + esc(estado.fecha || hoy) + '"></label>'
+          + '<label class="campo"><span class="etiqueta">PDF escaneado</span>'
+          + '  <input type="file" id="campo-pdf" accept="application/pdf"></label>'
+          + '<button class="btn btn-enviar" id="btn-leer">Leer con Gemini</button>';
+      }
+    }
+  }
+
+  cont.innerHTML = html;
+
+  document.getElementById('cambiar-identidad').addEventListener('click', function () {
+    borrarIdentidadLocal();
+    pantallaSelectorIdentidad('');
+  });
+
+  document.querySelectorAll('[data-modo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      estado.modo = b.getAttribute('data-modo');
+      estado.origenGrupo = 'NUEVO'; estado.jornadaSeleccionada = null; estado.numeroModulo = 1;
+      pantallaFormulario();
+    });
+  });
+  document.querySelectorAll('[data-tipo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      estado.tipo = b.getAttribute('data-tipo');
+      pantallaFormulario();
+    });
+  });
+  document.querySelectorAll('[data-origen]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      estado.origenGrupo = b.getAttribute('data-origen');
+      estado.jornadaSeleccionada = null;
+      if (estado.origenGrupo === 'EXISTENTE') {
+        pantallaCargando('Buscando los grupos de ' + estado.pestana + '…');
+        llamarBackend('listarJornadas', { pestana: estado.pestana }).then(function (resp) {
+          estado.jornadasExistentes = (resp && resp.jornadas) || [];
+          pantallaFormulario();
+        }).catch(function () {
+          estado.jornadasExistentes = [];
+          pantallaFormulario('<div class="aviso error"><b>No se pudo cargar la lista de grupos</b>Intenta de nuevo.</div>');
+        });
+      } else {
+        pantallaFormulario();
+      }
+    });
+  });
+  const selJornada = document.getElementById('campo-jornada');
+  if (selJornada) {
+    selJornada.addEventListener('change', function () {
+      const numero = Number(selJornada.value);
+      estado.jornadaSeleccionada = estado.jornadasExistentes.find(function (j) { return j.numero === numero; }) || null;
+      if (estado.jornadaSeleccionada) {
+        const primerPendiente = estado.jornadaSeleccionada.modulos.find(function (m) { return !(m.pre && m.post); });
+        estado.numeroModulo = primerPendiente ? primerPendiente.numero : 1;
+      }
+      pantallaFormulario();
+    });
+  }
+  document.querySelectorAll('.modulo-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      estado.numeroModulo = Number(b.getAttribute('data-modulo'));
+      pantallaFormulario();
+    });
+  });
+  document.querySelectorAll('[data-modulo]:not(.modulo-btn)').forEach(function (b) {
+    b.addEventListener('click', function () {
+      estado.numeroModulo = Number(b.getAttribute('data-modulo'));
+      pantallaFormulario();
+    });
+  });
+
+  const btnLeer = document.getElementById('btn-leer');
+  if (btnLeer) btnLeer.addEventListener('click', validarYLeerPDF);
+}
+
+function moduloParaEnviar() {
+  if (estado.modo === 'INTENSIVO') return null;
+  if (estado.origenGrupo === 'NUEVO') return { numeroModulo: estado.numeroModulo, tipo: 'PRE' };
+  const m = estado.jornadaSeleccionada.modulos.find(function (x) { return x.numero === estado.numeroModulo; });
+  return { numeroModulo: estado.numeroModulo, tipo: (m && m.pre) ? 'POST' : 'PRE' };
+}
+
+function validarYLeerPDF() {
+  const fecha = document.getElementById('campo-fecha').value;
+  const archivo = document.getElementById('campo-pdf').files[0];
+  const campoGrupo = document.getElementById('campo-grupo');
+  const campoSector = document.getElementById('campo-sector');
+  const campoCanton = document.getElementById('campo-canton');
+
+  const grupo = campoGrupo ? campoGrupo.value.trim() : (estado.jornadaSeleccionada ? estado.jornadaSeleccionada.grupo : '');
+  const sector = campoSector ? campoSector.value.trim() : (estado.jornadaSeleccionada ? estado.jornadaSeleccionada.sector : '');
+  const cantones = CANTONES_POR_PESTANA[estado.pestana] || [];
+  const canton = campoCanton ? campoCanton.value : (cantones.length ? cantones[0] : '');
+
+  if (!fecha) { pantallaFormulario('<div class="aviso error"><b>Falta la fecha</b></div>'); return; }
+  if (estado.modo === 'INTENSIVO' || estado.origenGrupo === 'NUEVO') {
+    if (!grupo) { pantallaFormulario('<div class="aviso error"><b>Falta el grupo</b>Escribe un código o nombre.</div>'); return; }
+    if (!sector) { pantallaFormulario('<div class="aviso error"><b>Falta el sector</b></div>'); return; }
+  } else if (!estado.jornadaSeleccionada) {
+    pantallaFormulario('<div class="aviso error"><b>Elige un grupo</b>Selecciona de la lista antes de continuar.</div>');
+    return;
+  }
+  if (!archivo) { pantallaFormulario('<div class="aviso error"><b>Falta el PDF</b>Selecciona el archivo escaneado.</div>'); return; }
+  if (archivo.size > 20 * 1024 * 1024) {
+    pantallaFormulario('<div class="aviso error"><b>El PDF pesa demasiado</b>Máximo 20 MB.</div>');
+    return;
+  }
+
+  estado.fecha = fecha; estado.grupo = grupo; estado.sector = sector; estado.canton = canton;
+
+  const modulo = moduloParaEnviar();
+  if (modulo) { estado.numeroModulo = modulo.numeroModulo; estado.tipo = modulo.tipo; }
+
+  pantallaCargando('Leyendo el PDF con Gemini — puede tardar unos segundos…');
+  leerArchivoComoBase64(archivo).then(function (pdfBase64) {
+    if (estado.modo === 'INTENSIVO') {
+      return llamarBackend('leerPDFTaller', { pdfBase64: pdfBase64 });
+    }
+    return llamarBackend('leerPDFTallerModulo', { pdfBase64: pdfBase64, numeroModulo: estado.numeroModulo });
+  }).then(function (resp) {
+    if (!resp || !resp.exito) throw new Error((resp && resp.error) || 'Gemini no pudo leer el PDF.');
+    estado.hojas = resp.hojas || [];
+    pantallaRevision();
+  }).catch(function (err) {
+    pantallaFormulario('<div class="aviso error"><b>No se pudo leer el PDF</b>' + esc(err.message) + '</div>');
+  });
+}
+
+// ==================================================== pantalla 3: cargando
+
+function pantallaCargando(mensaje) {
+  document.getElementById('contenido').innerHTML =
+    '<div class="titulo-pantalla"><span class="girando"></span>Un momento…</div>'
+    + '<p class="subtitulo">' + esc(mensaje) + '</p>';
+}
+
+// ==================================================== pantalla 4: revisión editable
+
+function opcionesRespuesta(valorActual) {
+  const opciones = [['', '— sin marca —'], ['POCO', 'Poco'], ['ALGO', 'Algo'], ['MUCHO', 'Mucho']];
+  return opciones.map(function (o) {
+    const sel = o[0] === (valorActual || '') ? ' selected' : '';
+    return '<option value="' + o[0] + '"' + sel + '>' + o[1] + '</option>';
+  }).join('');
+}
+
+function pantallaRevision(aviso) {
+  const cont = document.getElementById('contenido');
+  const esIntensivo = estado.modo === 'INTENSIVO';
+
+  const tarjetas = estado.hojas.map(function (hoja, i) {
+    const marca = hoja.legible === false ? '<span class="marca-revisar">revisar</span>' : '';
+    let filas;
+    if (esIntensivo) {
+      filas = [1, 2, 3].map(function (n) {
+        const campo = 'modulo' + n;
+        return '<div class="pregunta-fila"><span>' + esc(PREGUNTAS[n - 1]) + '</span>'
+          + '<select data-hoja="' + i + '" data-campo="' + campo + '">' + opcionesRespuesta(hoja[campo]) + '</select></div>';
+      }).join('');
+    } else {
+      filas = '<div class="pregunta-fila"><span>' + esc(PREGUNTAS[estado.numeroModulo - 1]) + '</span>'
+        + '<select data-hoja="' + i + '" data-campo="respuesta">' + opcionesRespuesta(hoja.respuesta) + '</select></div>';
+    }
+    return '<div class="hoja-card"><div class="hoja-card-cabeza"><b>Hoja ' + (hoja.numeroHoja || (i + 1)) + '</b>' + marca + '</div>' + filas + '</div>';
+  }).join('');
+
+  const resumen = estado.modo === 'INTENSIVO'
+    ? (estado.modo + ' · ' + estado.tipo + ' · ' + estado.grupo)
+    : ('Por sesión · Módulo ' + estado.numeroModulo + ' · ' + estado.tipo + ' · ' + estado.grupo);
+
+  cont.innerHTML =
+    '<div class="titulo-pantalla">Revisa lo que leyó Gemini</div>'
+    + '<p class="subtitulo">' + estado.hojas.length + ' hoja(s) · ' + esc(resumen) + '. Corrige lo que haga falta antes de confirmar.</p>'
+    + (aviso || '')
+    + tarjetas
+    + '<button class="btn btn-enviar" id="btn-confirmar">Confirmar y guardar</button>'
+    + '<button class="btn btn-secundario" id="btn-volver">Volver a subir el PDF</button>';
+
+  cont.querySelectorAll('select[data-hoja]').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      const i = Number(sel.getAttribute('data-hoja'));
+      const campo = sel.getAttribute('data-campo');
+      estado.hojas[i][campo] = sel.value;
+    });
+  });
+  document.getElementById('btn-confirmar').addEventListener('click', confirmarGuardado);
+  document.getElementById('btn-volver').addEventListener('click', function () { pantallaFormulario(); });
+}
+
+// ==================================================== confirmar y guardar
+
+function confirmarGuardado() {
+  const esIntensivo = estado.modo === 'INTENSIVO';
+  estado.hojas.forEach(function (h) {
+    h.legible = esIntensivo ? !!(h.modulo1 && h.modulo2 && h.modulo3) : !!h.respuesta;
+  });
+
+  const campos = {
+    pestana: estado.pestana, grupo: estado.grupo, modo: estado.modo, fecha: estado.fecha,
+    canton: estado.canton, sector: estado.sector,
+    rol: estado.identidad.rol, localidad: estado.pestana,
+    tipo: estado.tipo, hojas: JSON.stringify(estado.hojas)
+  };
+  if (!esIntensivo) campos.numeroModulo = estado.numeroModulo;
+
+  pantallaCargando('Guardando en la matriz…');
+  llamarBackend('guardarResultadosTaller', campos).then(function (resp) {
+    if (!resp || !resp.exito) throw new Error((resp && resp.error) || 'No se pudo guardar.');
+    pantallaExito(resp);
+  }).catch(function (err) {
+    pantallaRevision('<div class="aviso error"><b>No se pudo guardar</b>' + esc(err.message) + '</div>');
+  });
+}
+
+// ==================================================== pantalla final
+
+function pantallaExito(resp) {
+  document.getElementById('contenido').innerHTML =
+    '<div class="titulo-pantalla">Listo</div>'
+    + '<div class="aviso ok"><b>Guardado</b>' + esc(resp.mensaje || 'Resultados guardados.') + '</div>'
+    + '<button class="btn btn-enviar" id="btn-otra">Registrar otra carga</button>';
+  document.getElementById('btn-otra').addEventListener('click', function () {
+    estado.grupo = ''; estado.fecha = ''; estado.canton = ''; estado.sector = ''; estado.hojas = [];
+    estado.origenGrupo = 'NUEVO'; estado.jornadaSeleccionada = null; estado.numeroModulo = 1;
+    pantallaFormulario();
+  });
+}
+
+iniciar();
+</script>
+</body>
+</html>
